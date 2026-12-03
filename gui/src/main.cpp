@@ -40,6 +40,9 @@ int main(int argc, char *argv[]) { return real_main(argc, argv); }
 #include <QCommandLineParser>
 #include <QMap>
 #include <QSurfaceFormat>
+#include <QSettings>
+#include <QFile>
+#include <QDir>
 
 Q_DECLARE_METATYPE(ChiakiLogLevel)
 Q_DECLARE_METATYPE(ChiakiRegistEventType)
@@ -106,6 +109,37 @@ int real_main(int argc, char *argv[])
 	mbstowcs (wc, argv[0], cSize);
 	QString import_path = QFileInfo(QString::fromWCharArray(wc)).dir().absolutePath() + "/qml";
 	qputenv("QML_IMPORT_PATH", import_path.toUtf8());
+	{
+		// Mode portable : si le dossier de chiaki est modifiable (clé USB...), les réglages
+		// sont rangés dans <dossier de chiaki>/reglages au lieu du registre Windows.
+		// Rien n'est laissé sur le PC, plus besoin de Lancer-chiaki.bat.
+		const QString exe_dir = QFileInfo(QString::fromWCharArray(wc)).dir().absolutePath();
+		QFile probe(exe_dir + "/.chiaki-test-ecriture");
+		if(probe.open(QIODevice::WriteOnly))
+		{
+			probe.close();
+			probe.remove();
+			const QString settings_dir = exe_dir + "/reglages";
+			QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settings_dir);
+			QSettings::setDefaultFormat(QSettings::IniFormat);
+			// Première fois : on reprend les réglages déjà présents dans le registre de ce PC
+			const QStringList files = { "Chiaki", "pl_render_params" };
+			for(const QString &name : files)
+			{
+				const QString ini_path = settings_dir + "/Chiaki/" + name + ".ini";
+				if(QFile::exists(ini_path))
+					continue;
+				QSettings src("HKEY_CURRENT_USER\\Software\\Chiaki\\" + name, QSettings::NativeFormat);
+				const QStringList keys = src.allKeys();
+				if(keys.isEmpty())
+					continue;
+				QSettings dst(ini_path, QSettings::IniFormat);
+				for(const QString &key : keys)
+					dst.setValue(key, src.value(key));
+				dst.sync();
+			}
+		}
+	}
 	// Microsoft's OpenCL, OpenGL and Vulkan Compatibility Pack adds the Dozen driver (Vulkan on
 	// D3D12) beside the GPU's own, and loading it can crash the app even when it isn't used. Where
 	// Dozen is the only Vulkan driver, Vulkan then finds no device and chiaki-ng uses OpenGL,

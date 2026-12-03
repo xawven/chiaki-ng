@@ -242,6 +242,7 @@ class StreamSession : public QObject
 		double mouse_smooth_vx, mouse_smooth_vy;
 		QTimer *mouse_stick_timer;
 		QTimer *mouse_wheel_release_timer;
+		QAtomicInt audio_silenced { 0 };
 		QElapsedTimer mouse_stick_clock;
 		bool stick_keys_held[8];
 		void UpdateMouseStick();
@@ -393,6 +394,7 @@ class StreamSession : public QObject
 		void SetMouseStickActive(bool active);
 		void HandleMouseStickDelta(double dx, double dy);
 		void HandleMouseStickWheel(int delta);
+		void SetAudioSilenced(bool silenced) { audio_silenced.storeRelaxed(silenced ? 1 : 0); }
 #if CHIAKI_GUI_ENABLE_SPEEX
 		bool ProcessMicFrame(int16_t *echo_buf);
 #endif

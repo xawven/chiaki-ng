@@ -2800,6 +2800,39 @@ void QmlMainWindow::setMouseCapture(bool capture, bool from_click)
         session->SetMouseStickActive(capture);
 }
 
+void QmlMainWindow::toggleHiddenByHotkey()
+{
+    if (!hidden_by_hotkey) {
+        hidden_by_hotkey = true;
+        state_before_hide = windowStates();
+        setMouseCapture(false);
+        if (session)
+            session->SetAudioSilenced(true);
+        hide();
+        qCInfo(chiakiGui) << "Ctrl+Espace : chiaki caché";
+    } else {
+        hidden_by_hotkey = false;
+        show();
+        setWindowStates(state_before_hide);
+        raise();
+        requestActivate();
+        if (session)
+            session->SetAudioSilenced(false);
+        qCInfo(chiakiGui) << "Ctrl+Espace : chiaki réaffiché";
+    }
+}
+
+bool QmlMainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr *result)
+{
+    if (ChiakiIsHideHotkeyMessage(message)) {
+        toggleHiddenByHotkey();
+        if (result)
+            *result = 0;
+        return true;
+    }
+    return QWindow::nativeEvent(eventType, message, result);
+}
+
 void QmlMainWindow::grabInput()
 {
     setMouseCapture(false);
@@ -7843,6 +7876,15 @@ bool QmlMainWindow::event(QEvent *event)
         if (session && !grab_input && mouse_captured) {
             session->HandleMouseStickWheel(static_cast<QWheelEvent*>(event)->angleDelta().y());
             return true;
+        }
+        break;
+    case QEvent::Show:
+        if (!hide_hotkey_registered) {
+            hide_hotkey_registered = true;
+            if (ChiakiRegisterHideHotkey(this))
+                qCInfo(chiakiGui) << "Ctrl+Espace actif pour cacher / réafficher chiaki";
+            else
+                qCInfo(chiakiGui) << "Ctrl+Espace indisponible (déjà utilisé par un autre programme ?)";
         }
         break;
     case QEvent::FocusOut:

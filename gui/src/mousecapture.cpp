@@ -26,7 +26,25 @@ void ChiakiReleaseCursor()
 {
 	ClipCursor(nullptr);
 }
+
+static const int chiaki_hide_hotkey_id = 0xC1A1;
+
+bool ChiakiRegisterHideHotkey(QWindow *window)
+{
+	if(!window)
+		return false;
+	HWND hwnd = reinterpret_cast<HWND>(window->winId());
+	return RegisterHotKey(hwnd, chiaki_hide_hotkey_id, MOD_CONTROL | MOD_NOREPEAT, VK_SPACE);
+}
+
+bool ChiakiIsHideHotkeyMessage(void *message)
+{
+	const MSG *msg = static_cast<const MSG *>(message);
+	return msg && msg->message == WM_HOTKEY && msg->wParam == chiaki_hide_hotkey_id;
+}
 #else
 void ChiakiConfineCursor(QWindow *) {}
 void ChiakiReleaseCursor() {}
+bool ChiakiRegisterHideHotkey(QWindow *) { return false; }
+bool ChiakiIsHideHotkeyMessage(void *) { return false; }
 #endif

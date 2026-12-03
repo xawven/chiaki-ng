@@ -2269,6 +2269,8 @@ void StreamSession::DrainAudioOutRingBuffer()
 			audio_out_ring_fill -= chunk_size;
 		}
 
+		if(audio_silenced.loadRelaxed())
+			audio_chunk.fill(0); // chiaki caché (Ctrl+Espace) : on joue du silence
 		if(SDL_QueueAudio(audio_out, audio_chunk.constData(), (Uint32)audio_chunk.size()) < 0)
 		{
 			CHIAKI_LOGE(log.GetChiakiLog(), "Failed to queue audio frame: %s", SDL_GetError());

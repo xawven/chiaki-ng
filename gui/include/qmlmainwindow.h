@@ -269,6 +269,12 @@ private:
     // Visée à la souris : curseur capturé, mouvements -> joystick droit
     bool mouse_captured = false;
     void setMouseCapture(bool capture, bool from_click = false);
+    // Ctrl+Espace : cacher / réafficher chiaki
+    bool hide_hotkey_registered = false;
+    bool hidden_by_hotkey = false;
+    Qt::WindowStates state_before_hide;
+    void toggleHiddenByHotkey();
+    bool nativeEvent(const QByteArray &eventType, void *message, qintptr *result) override;
     QPoint mouseCaptureCenter() const;
     QObject *focusObject() const override;
     void updateQueueDepthAverage(int depth);

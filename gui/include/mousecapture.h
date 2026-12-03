@@ -8,4 +8,8 @@
 void ChiakiConfineCursor(QWindow *window);
 void ChiakiReleaseCursor();
 
+// Raccourci global Ctrl+Espace (même quand chiaki est caché) pour cacher / réafficher chiaki.
+bool ChiakiRegisterHideHotkey(QWindow *window);
+bool ChiakiIsHideHotkeyMessage(void *message);
+
 #endif // CHIAKI_MOUSECAPTURE_H
