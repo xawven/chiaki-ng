@@ -1026,12 +1026,13 @@ void Settings::SetMouseStickDeadzone(int value)
 
 void Settings::ApplyPcKeyboardPreset()
 {
-	// Disposition clavier PC (AZERTY : ZQSD). La souris gère la visée et les gâchettes.
+	// Disposition clavier PC. chiaki lit la POSITION des touches (comme un clavier QWERTY) :
+	// W/A/S/D correspondent aux touches Z/Q/S/D d'un clavier AZERTY. La souris gère la visée et les gâchettes.
 	const QMap<int, Qt::Key> preset =
 	{
-		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_UP)   , Qt::Key::Key_Z},
+		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_UP)   , Qt::Key::Key_W},
 		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_DOWN) , Qt::Key::Key_S},
-		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_X_DOWN) , Qt::Key::Key_Q},
+		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_X_DOWN) , Qt::Key::Key_A},
 		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_X_UP)   , Qt::Key::Key_D},
 		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_RIGHT_Y_UP)  , Qt::Key::Key_I},
 		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_RIGHT_Y_DOWN), Qt::Key::Key_K},
@@ -1041,7 +1042,7 @@ void Settings::ApplyPcKeyboardPreset()
 		{CHIAKI_CONTROLLER_BUTTON_MOON      , Qt::Key::Key_C},
 		{CHIAKI_CONTROLLER_BUTTON_BOX       , Qt::Key::Key_R},
 		{CHIAKI_CONTROLLER_BUTTON_PYRAMID   , Qt::Key::Key_F},
-		{CHIAKI_CONTROLLER_BUTTON_L1        , Qt::Key::Key_A},
+		{CHIAKI_CONTROLLER_BUTTON_L1        , Qt::Key::Key_Q},
 		{CHIAKI_CONTROLLER_BUTTON_R1        , Qt::Key::Key_E},
 		{CHIAKI_CONTROLLER_BUTTON_L3        , Qt::Key::Key_Shift},
 		{CHIAKI_CONTROLLER_BUTTON_R3        , Qt::Key::Key_V},
@@ -1054,7 +1055,7 @@ void Settings::ApplyPcKeyboardPreset()
 		{CHIAKI_CONTROLLER_BUTTON_SHARE     , Qt::Key::Key_F1},
 		{CHIAKI_CONTROLLER_BUTTON_PS        , Qt::Key::Key_P},
 		{CHIAKI_CONTROLLER_ANALOG_BUTTON_L2 , Qt::Key::Key_X},
-		{CHIAKI_CONTROLLER_ANALOG_BUTTON_R2 , Qt::Key::Key_W},
+		{CHIAKI_CONTROLLER_ANALOG_BUTTON_R2 , Qt::Key::Key_Z},
 	};
 	for(auto it = preset.begin(); it != preset.end(); ++it)
 		SetControllerButtonMapping(it.key(), it.value());
