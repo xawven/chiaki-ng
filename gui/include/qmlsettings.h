@@ -81,6 +81,9 @@ class QmlSettings : public QObject
     Q_PROPERTY(QString psnAuthTokenExpiry READ psnAuthTokenExpiry WRITE setPsnAuthTokenExpiry NOTIFY psnAuthTokenExpiryChanged)
     Q_PROPERTY(QString psnAccountId READ psnAccountId WRITE setPsnAccountId NOTIFY psnAccountIdChanged)
     Q_PROPERTY(bool mouseTouchEnabled READ mouseTouchEnabled WRITE setMouseTouchEnabled NOTIFY mouseTouchEnabledChanged)
+    Q_PROPERTY(bool mouseStickEnabled READ mouseStickEnabled WRITE setMouseStickEnabled NOTIFY mouseStickEnabledChanged)
+    Q_PROPERTY(int mouseStickSensitivity READ mouseStickSensitivity WRITE setMouseStickSensitivity NOTIFY mouseStickSensitivityChanged)
+    Q_PROPERTY(int mouseStickDeadzone READ mouseStickDeadzone WRITE setMouseStickDeadzone NOTIFY mouseStickDeadzoneChanged)
     Q_PROPERTY(bool keyboardEnabled READ keyboardEnabled WRITE setKeyboardEnabled NOTIFY keyboardEnabledChanged)
     Q_PROPERTY(bool dpadTouchEnabled READ dpadTouchEnabled WRITE setDpadTouchEnabled NOTIFY dpadTouchEnabledChanged)
     Q_PROPERTY(bool iDROnFECFailureEnabled READ iDROnFECFailureEnabled WRITE setIDROnFECFailureEnabled NOTIFY iDROnFECFailureEnabledChanged)
@@ -547,6 +550,13 @@ public:
     bool mouseTouchEnabled() const;
     void setMouseTouchEnabled(bool enabled);
 
+    bool mouseStickEnabled() const;
+    void setMouseStickEnabled(bool enabled);
+    int mouseStickSensitivity() const;
+    void setMouseStickSensitivity(int value);
+    int mouseStickDeadzone() const;
+    void setMouseStickDeadzone(int value);
+
     bool keyboardEnabled() const;
     void setKeyboardEnabled(bool enabled);
 
@@ -602,6 +612,7 @@ public:
     Q_INVOKABLE void refreshAudioDevices();
     Q_INVOKABLE QString changeControllerKey(int button, int key);
     Q_INVOKABLE void clearKeyMapping();
+    Q_INVOKABLE void applyPcKeyboardPreset();
     Q_INVOKABLE void exportSettings();
     Q_INVOKABLE QString chooseSteamBasePath();
     Q_INVOKABLE void exportPlaceboSettings();
@@ -681,6 +692,9 @@ signals:
     void psnAuthTokenExpiryChanged();
     void psnAccountIdChanged();
     void mouseTouchEnabledChanged();
+    void mouseStickEnabledChanged();
+    void mouseStickSensitivityChanged();
+    void mouseStickDeadzoneChanged();
     void keyboardEnabledChanged();
     void dpadTouchEnabledChanged();
     void dpadTouchIncrementChanged();

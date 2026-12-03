@@ -2408,6 +2408,60 @@ DialogView {
                                 }
                             }
                         }
+                        Button {
+                            text: qsTr("Disposition PC (ZQSD)")
+                            Layout.alignment: Qt.AlignRight
+                            Material.roundedScale: Material.SmallScale
+                            Material.background: visualFocus ? Material.accent : undefined
+                            onActiveFocusChanged: if (activeFocus) keysFlick.ensureItemVisible(this)
+                            onClicked: Chiaki.settings.applyPcKeyboardPreset()
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("ZQSD déplacement, Espace X, C Rond, R Carré, E Triangle, Maj L3, V R3, A L1, G R1, Échap Options, Tab pavé tactile")
+                        }
+
+                        CheckBox {
+                            text: qsTr("Souris = joystick droit (F2)")
+                            checked: Chiaki.settings.mouseStickEnabled
+                            onToggled: Chiaki.settings.mouseStickEnabled = checked
+                            Layout.alignment: Qt.AlignRight
+                            Material.roundedScale: Material.SmallScale
+                            Material.background: visualFocus ? Material.accent : undefined
+                            onActiveFocusChanged: if (activeFocus) keysFlick.ensureItemVisible(this)
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Clic dans la fenêtre pour capturer la souris, F2 pour la libérer. Clic gauche R2, clic droit L2, molette R3, boutons latéraux L1/R1.")
+                        }
+
+                        ColumnLayout {
+                            Layout.alignment: Qt.AlignRight
+                            spacing: 0
+                            Label {
+                                text: qsTr("Sensibilité souris : %1").arg(mouseSensSlider.value)
+                            }
+                            Slider {
+                                id: mouseSensSlider
+                                from: 1
+                                to: 100
+                                stepSize: 1
+                                value: Chiaki.settings.mouseStickSensitivity
+                                onMoved: Chiaki.settings.mouseStickSensitivity = value
+                                Layout.preferredWidth: 200
+                                onActiveFocusChanged: if (activeFocus) keysFlick.ensureItemVisible(this)
+                            }
+                            Label {
+                                text: qsTr("Compensation zone morte : %1 %").arg(mouseDzSlider.value)
+                            }
+                            Slider {
+                                id: mouseDzSlider
+                                from: 0
+                                to: 60
+                                stepSize: 1
+                                value: Chiaki.settings.mouseStickDeadzone
+                                onMoved: Chiaki.settings.mouseStickDeadzone = value
+                                Layout.preferredWidth: 200
+                                onActiveFocusChanged: if (activeFocus) keysFlick.ensureItemVisible(this)
+                            }
+                        }
+
                         Repeater {
                             id: chiakiKeys
                             model: Chiaki.settings.controllerMapping

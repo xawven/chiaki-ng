@@ -266,6 +266,10 @@ private:
     void snapshotPendingFrame();
     bool handleShortcut(QKeyEvent *event);
     bool event(QEvent *event) override;
+    // Visée à la souris : curseur capturé, mouvements -> joystick droit
+    bool mouse_captured = false;
+    void setMouseCapture(bool capture);
+    QPoint mouseCaptureCenter() const;
     QObject *focusObject() const override;
     void updateQueueDepthAverage(int depth);
     void updatePendingFrameAge(double age);

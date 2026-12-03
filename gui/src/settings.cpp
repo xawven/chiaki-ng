@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QUrl>
 #include <QKeySequence>
+#include <algorithm>
 #include <QCoreApplication>
 
 #include <chiaki/config.h>
@@ -994,6 +995,69 @@ bool Settings::GetMouseTouchEnabled() const
 void Settings::SetMouseTouchEnabled(bool enabled)
 {
 	settings.setValue("settings/mouse_touch_enabled", enabled);
+}
+
+bool Settings::GetMouseStickEnabled() const
+{
+	return settings.value("settings/mouse_stick_enabled", false).toBool();
+}
+void Settings::SetMouseStickEnabled(bool enabled)
+{
+	settings.setValue("settings/mouse_stick_enabled", enabled);
+}
+
+int Settings::GetMouseStickSensitivity() const
+{
+	return std::clamp(settings.value("settings/mouse_stick_sensitivity", 40).toInt(), 1, 100);
+}
+void Settings::SetMouseStickSensitivity(int value)
+{
+	settings.setValue("settings/mouse_stick_sensitivity", std::clamp(value, 1, 100));
+}
+
+int Settings::GetMouseStickDeadzone() const
+{
+	return std::clamp(settings.value("settings/mouse_stick_deadzone", 25).toInt(), 0, 60);
+}
+void Settings::SetMouseStickDeadzone(int value)
+{
+	settings.setValue("settings/mouse_stick_deadzone", std::clamp(value, 0, 60));
+}
+
+void Settings::ApplyPcKeyboardPreset()
+{
+	// Disposition clavier PC (AZERTY : ZQSD). La souris gère la visée et les gâchettes.
+	const QMap<int, Qt::Key> preset =
+	{
+		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_UP)   , Qt::Key::Key_Z},
+		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_DOWN) , Qt::Key::Key_S},
+		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_X_DOWN) , Qt::Key::Key_Q},
+		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_X_UP)   , Qt::Key::Key_D},
+		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_RIGHT_Y_UP)  , Qt::Key::Key_I},
+		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_RIGHT_Y_DOWN), Qt::Key::Key_K},
+		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_RIGHT_X_DOWN), Qt::Key::Key_J},
+		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_RIGHT_X_UP)  , Qt::Key::Key_L},
+		{CHIAKI_CONTROLLER_BUTTON_CROSS     , Qt::Key::Key_Space},
+		{CHIAKI_CONTROLLER_BUTTON_MOON      , Qt::Key::Key_C},
+		{CHIAKI_CONTROLLER_BUTTON_BOX       , Qt::Key::Key_R},
+		{CHIAKI_CONTROLLER_BUTTON_PYRAMID   , Qt::Key::Key_E},
+		{CHIAKI_CONTROLLER_BUTTON_L1        , Qt::Key::Key_A},
+		{CHIAKI_CONTROLLER_BUTTON_R1        , Qt::Key::Key_G},
+		{CHIAKI_CONTROLLER_BUTTON_L3        , Qt::Key::Key_Shift},
+		{CHIAKI_CONTROLLER_BUTTON_R3        , Qt::Key::Key_V},
+		{CHIAKI_CONTROLLER_BUTTON_DPAD_UP   , Qt::Key::Key_Up},
+		{CHIAKI_CONTROLLER_BUTTON_DPAD_RIGHT, Qt::Key::Key_Right},
+		{CHIAKI_CONTROLLER_BUTTON_DPAD_DOWN , Qt::Key::Key_Down},
+		{CHIAKI_CONTROLLER_BUTTON_DPAD_LEFT , Qt::Key::Key_Left},
+		{CHIAKI_CONTROLLER_BUTTON_OPTIONS   , Qt::Key::Key_Escape},
+		{CHIAKI_CONTROLLER_BUTTON_TOUCHPAD  , Qt::Key::Key_Tab},
+		{CHIAKI_CONTROLLER_BUTTON_SHARE     , Qt::Key::Key_F},
+		{CHIAKI_CONTROLLER_BUTTON_PS        , Qt::Key::Key_P},
+		{CHIAKI_CONTROLLER_ANALOG_BUTTON_L2 , Qt::Key::Key_X},
+		{CHIAKI_CONTROLLER_ANALOG_BUTTON_R2 , Qt::Key::Key_W},
+	};
+	for(auto it = preset.begin(); it != preset.end(); ++it)
+		SetControllerButtonMapping(it.key(), it.value());
 }
 
 

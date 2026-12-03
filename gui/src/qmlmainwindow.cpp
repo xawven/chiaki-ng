@@ -4,6 +4,9 @@
 #include "chiaki/log.h"
 #include "chiaki/time.h"
 #include "streamsession.h"
+#include "mousecapture.h"
+
+#include <QCursor>
 
 #include <qpa/qplatformnativeinterface.h>
 
@@ -2754,8 +2757,36 @@ void QmlMainWindow::setKeepVideo(bool keep)
     emit keepVideoChanged();
 }
 
+QPoint QmlMainWindow::mouseCaptureCenter() const
+{
+    return QPoint(width() / 2, height() / 2);
+}
+
+void QmlMainWindow::setMouseCapture(bool capture)
+{
+    if (capture && (!session || !session->MouseStickEnabled() || !has_video || grab_input || !isActive()))
+        capture = false;
+    if (capture == mouse_captured)
+        return;
+    mouse_captured = capture;
+    if (capture) {
+        setCursor(Qt::BlankCursor);
+        QCursor::setPos(mapToGlobal(mouseCaptureCenter()));
+        ChiakiConfineCursor(this);
+    } else {
+        ChiakiReleaseCursor();
+        if (!grab_input && has_video && settings->GetHideCursor())
+            setCursor(Qt::BlankCursor);
+        else
+            setCursor(Qt::ArrowCursor);
+    }
+    if (session)
+        session->SetMouseStickActive(capture);
+}
+
 void QmlMainWindow::grabInput()
 {
+    setMouseCapture(false);
     setCursor(Qt::ArrowCursor);
     grab_input++;
     if (session)
@@ -5161,6 +5192,11 @@ renderer_backend_ready:
     connect(backend, &QmlBackend::sessionChanged, this, [this, exit_app_on_stream_exit](StreamSession *s) {
         const bool preserve_startup_warmup = s && startup_warmup_preserve_next_session_change;
         startup_warmup_preserve_next_session_change = false;
+        if (mouse_captured) {
+            mouse_captured = false;
+            ChiakiReleaseCursor();
+            setCursor(Qt::ArrowCursor);
+        }
         session = s;
         stream_session_active.storeRelease(s ? 1 : 0);
         startup_video_visible_generation.fetchAndAddRelaxed(1);
@@ -7649,6 +7685,17 @@ void QmlMainWindow::render()
 
 bool QmlMainWindow::handleShortcut(QKeyEvent *event)
 {
+    if (event->modifiers() == Qt::NoModifier && event->key() == Qt::Key_F2 && session && session->MouseStickEnabled()) {
+        // F2 : capturer / libérer la souris pour la visée
+        setMouseCapture(!mouse_captured);
+        return true;
+    }
+
+    // Pendant la visée, Ctrl sert souvent dans le jeu : on désactive les raccourcis Ctrl
+    // (sinon Ctrl+Q fermerait chiaki en pleine partie). F2 pour libérer la souris d'abord.
+    if (mouse_captured && event->key() != Qt::Key_F11)
+        return false;
+
     if (event->modifiers() == Qt::NoModifier) {
         switch (event->key()) {
         case Qt::Key_F11:
@@ -7709,6 +7756,29 @@ bool QmlMainWindow::event(QEvent *event)
     case QEvent::MouseButtonRelease:
         if (static_cast<QMouseEvent*>(event)->source() != Qt::MouseEventNotSynthesized)
             return true;
+        if (session && !grab_input && mouse_captured) {
+            QMouseEvent *me = static_cast<QMouseEvent*>(event);
+            if (event->type() == QEvent::MouseMove) {
+                const QPoint center = mouseCaptureCenter();
+                const QPointF delta = me->position() - QPointF(center);
+                if (qRound(delta.x()) != 0 || qRound(delta.y()) != 0) {
+                    session->HandleMouseStickDelta(delta.x(), delta.y());
+                    QCursor::setPos(mapToGlobal(center));
+                }
+            } else if (event->type() == QEvent::MouseButtonPress)
+                session->HandleMousePressEvent(me);
+            else
+                session->HandleMouseReleaseEvent(me);
+            return true;
+        }
+        if (session && !grab_input && session->MouseStickEnabled() && has_video
+                && event->type() == QEvent::MouseButtonPress
+                && static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton) {
+            // premier clic dans la fenêtre : on capture la souris (comme dans un jeu PC)
+            setMouseCapture(true);
+            if (mouse_captured)
+                return true;
+        }
         if (session && !grab_input) {
             if (event->type() == QEvent::MouseMove)
                 session->HandleMouseMoveEvent(static_cast<QMouseEvent*>(event), width(), height());
@@ -7721,6 +7791,11 @@ bool QmlMainWindow::event(QEvent *event)
         QGuiApplication::sendEvent(quick_window, event);
         break;
     case QEvent::MouseButtonDblClick:
+        if (session && !grab_input && mouse_captured) {
+            // Qt remplace le 2e appui d'un double-clic par cet événement : c'est un tir de plus
+            session->HandleMousePressEvent(static_cast<QMouseEvent*>(event));
+            return true;
+        }
         if(!settings->GetFullscreenDoubleClickEnabled())
             break;
         if (session && !grab_input) {
@@ -7745,6 +7820,16 @@ bool QmlMainWindow::event(QEvent *event)
             return true;
         }
         QGuiApplication::sendEvent(quick_window, event);
+        break;
+    case QEvent::FocusOut:
+    case QEvent::Hide:
+        // fenêtre quittée (Alt+Tab...) : on rend la souris
+        setMouseCapture(false);
+        break;
+    case QEvent::Resize:
+    case QEvent::Move:
+        if (mouse_captured)
+            ChiakiConfineCursor(this);
         break;
     case QEvent::TouchBegin:
     case QEvent::TouchUpdate:

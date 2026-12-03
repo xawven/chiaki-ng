@@ -95,6 +95,9 @@ class SdeckHapticsWorker;
 		bool enable_keyboard;
 		bool keyboard_controller_enabled;
 		bool mouse_touch_enabled;
+		bool mouse_stick_enabled;
+		int mouse_stick_sensitivity;
+		int mouse_stick_deadzone;
 		bool enable_dualsense;
 		bool auto_regist;
 		float haptic_override;
@@ -229,6 +232,19 @@ class StreamSession : public QObject
 		float haptic_override;
 		bool keyboard_controller_enabled;
 		bool mouse_touch_enabled;
+		// Souris -> joystick droit
+		ChiakiControllerState mouse_stick_state;
+		bool mouse_stick_enabled;
+		bool mouse_stick_active;
+		int mouse_stick_sensitivity;
+		int mouse_stick_deadzone;
+		double mouse_accum_dx, mouse_accum_dy;
+		double mouse_smooth_vx, mouse_smooth_vy;
+		QTimer *mouse_stick_timer;
+		QElapsedTimer mouse_stick_clock;
+		bool stick_keys_held[8];
+		void UpdateMouseStick();
+		void UpdateKeyboardSticks();
 		bool dpad_regular;
 		bool dpad_regular_touch_switched;
 		uint dpad_touch_shortcut1;
@@ -371,6 +387,10 @@ class StreamSession : public QObject
 		void HandleMouseReleaseEvent(QMouseEvent *event);
 		void HandleMousePressEvent(QMouseEvent *event);
 		void HandleMouseMoveEvent(QMouseEvent *event, qreal width, qreal height);
+		bool MouseStickEnabled() const { return mouse_stick_enabled; }
+		bool MouseStickActive() const { return mouse_stick_active; }
+		void SetMouseStickActive(bool active);
+		void HandleMouseStickDelta(double dx, double dy);
 #if CHIAKI_GUI_ENABLE_SPEEX
 		bool ProcessMicFrame(int16_t *echo_buf);
 #endif

@@ -443,6 +443,15 @@ class Settings : public QObject
 		bool GetMouseTouchEnabled() const;
 		void SetMouseTouchEnabled(bool enabled);
 
+		// Souris -> joystick droit (visée à la souris)
+		bool GetMouseStickEnabled() const;
+		void SetMouseStickEnabled(bool enabled);
+		int GetMouseStickSensitivity() const;
+		void SetMouseStickSensitivity(int value);
+		int GetMouseStickDeadzone() const;
+		void SetMouseStickDeadzone(int value);
+		void ApplyPcKeyboardPreset();
+
 		bool GetDpadTouchEnabled() const;
 		void SetDpadTouchEnabled(bool enabled);
 

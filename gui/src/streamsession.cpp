@@ -17,6 +17,7 @@
 #include <atomic>
 
 #include <algorithm>
+#include <cmath>
 
 #include <cstring>
 
@@ -303,6 +304,9 @@ StreamSessionConnectInfo::StreamSessionConnectInfo(
 	const bool keyboard_controller_enabled_setting = settings->GetKeyboardEnabled();
 	this->keyboard_controller_enabled = keyboard_controller_enabled_setting;
 	this->mouse_touch_enabled = settings->GetMouseTouchEnabled();
+	this->mouse_stick_enabled = settings->GetMouseStickEnabled();
+	this->mouse_stick_sensitivity = settings->GetMouseStickSensitivity();
+	this->mouse_stick_deadzone = settings->GetMouseStickDeadzone();
 	this->enable_keyboard = false;
 	this->enable_dualsense = true;
 	this->enable_idr_on_fec_failure = settings->GetIDROnFECFailureEnabled();
@@ -463,6 +467,9 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 	audio_buffer_size = connect_info.audio_buffer_size;
 	mouse_touch_enabled = connect_info.mouse_touch_enabled;
 	keyboard_controller_enabled = connect_info.keyboard_controller_enabled;
+	mouse_stick_enabled = connect_info.mouse_stick_enabled;
+	mouse_stick_sensitivity = connect_info.mouse_stick_sensitivity;
+	mouse_stick_deadzone = connect_info.mouse_stick_deadzone;
 	host = connect_info.host;
 	QByteArray host_str = connect_info.host.toUtf8();
 
@@ -514,6 +521,16 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 
 	chiaki_controller_state_set_idle(&keyboard_state);
 	chiaki_controller_state_set_idle(&touch_state);
+	chiaki_controller_state_set_idle(&mouse_stick_state);
+	mouse_stick_active = false;
+	mouse_accum_dx = mouse_accum_dy = 0.0;
+	mouse_smooth_vx = mouse_smooth_vy = 0.0;
+	for(bool &held : stick_keys_held)
+		held = false;
+	mouse_stick_timer = new QTimer(this);
+	mouse_stick_timer->setTimerType(Qt::PreciseTimer);
+	mouse_stick_timer->setInterval(8);
+	connect(mouse_stick_timer, &QTimer::timeout, this, &StreamSession::UpdateMouseStick);
 	touch_tracker=QMap<int, uint8_t>();
 	mouse_touch_id=-1;
 	dpad_touch_id =-1;
@@ -898,8 +915,105 @@ void StreamSession::GoHome()
 	chiaki_session_go_home(&session);
 }
 
+static void MouseStickButton(ChiakiControllerState *state, Qt::MouseButton button, bool pressed)
+{
+	switch(button)
+	{
+		case Qt::LeftButton:
+			state->r2_state = pressed ? 0xff : 0;
+			break;
+		case Qt::RightButton:
+			state->l2_state = pressed ? 0xff : 0;
+			break;
+		case Qt::MiddleButton:
+			if(pressed) state->buttons |= CHIAKI_CONTROLLER_BUTTON_R3;
+			else state->buttons &= ~CHIAKI_CONTROLLER_BUTTON_R3;
+			break;
+		case Qt::BackButton:
+			if(pressed) state->buttons |= CHIAKI_CONTROLLER_BUTTON_L1;
+			else state->buttons &= ~CHIAKI_CONTROLLER_BUTTON_L1;
+			break;
+		case Qt::ForwardButton:
+			if(pressed) state->buttons |= CHIAKI_CONTROLLER_BUTTON_R1;
+			else state->buttons &= ~CHIAKI_CONTROLLER_BUTTON_R1;
+			break;
+		default:
+			break;
+	}
+}
+
+void StreamSession::SetMouseStickActive(bool active)
+{
+	if(!mouse_stick_enabled)
+		active = false;
+	if(active == mouse_stick_active)
+		return;
+	mouse_stick_active = active;
+	mouse_accum_dx = mouse_accum_dy = 0.0;
+	mouse_smooth_vx = mouse_smooth_vy = 0.0;
+	chiaki_controller_state_set_idle(&mouse_stick_state);
+	if(active)
+	{
+		mouse_stick_clock.start();
+		mouse_stick_timer->start();
+	}
+	else
+		mouse_stick_timer->stop();
+	SendFeedbackState();
+}
+
+void StreamSession::HandleMouseStickDelta(double dx, double dy)
+{
+	if(!mouse_stick_active)
+		return;
+	mouse_accum_dx += dx;
+	mouse_accum_dy += dy;
+}
+
+void StreamSession::UpdateMouseStick()
+{
+	if(!mouse_stick_active)
+		return;
+	double dt = std::clamp((double)mouse_stick_clock.restart(), 1.0, 50.0);
+	// vitesse de la souris en pixels / ms
+	double vx = mouse_accum_dx / dt;
+	double vy = mouse_accum_dy / dt;
+	mouse_accum_dx = mouse_accum_dy = 0.0;
+	// lissage pour éviter les saccades entre deux événements souris
+	mouse_smooth_vx = mouse_smooth_vx * 0.5 + vx * 0.5;
+	mouse_smooth_vy = mouse_smooth_vy * 0.5 + vy * 0.5;
+
+	const double gain = mouse_stick_sensitivity / 100.0 * 1.5;
+	const double deadzone = mouse_stick_deadzone / 100.0;
+	double speed = std::hypot(mouse_smooth_vx, mouse_smooth_vy);
+	double mag = speed * gain;
+	int16_t new_x = 0, new_y = 0;
+	if(mag > 0.01)
+	{
+		// compense la zone morte du jeu : le moindre mouvement fait bouger la caméra
+		double out = deadzone + (1.0 - deadzone) * std::min(mag, 1.0);
+		new_x = (int16_t)std::clamp(mouse_smooth_vx / speed * out * 32767.0, -32767.0, 32767.0);
+		new_y = (int16_t)std::clamp(mouse_smooth_vy / speed * out * 32767.0, -32767.0, 32767.0);
+	}
+	else
+		mouse_smooth_vx = mouse_smooth_vy = 0.0;
+
+	if(new_x != mouse_stick_state.right_x || new_y != mouse_stick_state.right_y)
+	{
+		mouse_stick_state.right_x = new_x;
+		mouse_stick_state.right_y = new_y;
+		SendFeedbackState();
+	}
+}
+
 void StreamSession::HandleMousePressEvent(QMouseEvent *event)
 {
+	if(mouse_stick_active)
+	{
+		MouseStickButton(&mouse_stick_state, event->button(), true);
+		SendFeedbackState();
+		return;
+	}
 	if(!mouse_touch_enabled)
 		return;
 	// left button for touchpad gestures, others => touchpad click
@@ -910,6 +1024,12 @@ void StreamSession::HandleMousePressEvent(QMouseEvent *event)
 
 void StreamSession::HandleMouseReleaseEvent(QMouseEvent *event)
 {
+	if(mouse_stick_active)
+	{
+		MouseStickButton(&mouse_stick_state, event->button(), false);
+		SendFeedbackState();
+		return;
+	}
 	if(!mouse_touch_enabled)
 		return;
 	// left button => end of touchpad gesture
@@ -927,6 +1047,8 @@ void StreamSession::HandleMouseReleaseEvent(QMouseEvent *event)
 
 void StreamSession::HandleMouseMoveEvent(QMouseEvent *event, qreal width, qreal height)
 {
+	if(mouse_stick_active)
+		return;
 	if(!mouse_touch_enabled)
 		return;
 	// left button with move => touchpad gesture, otherwise ignore
@@ -967,28 +1089,36 @@ void StreamSession::HandleKeyboardEvent(QKeyEvent *event)
 			keyboard_state.r2_state = press_event ? 0xff : 0;
 			break;
 		case static_cast<int>(ControllerButtonExt::ANALOG_STICK_RIGHT_Y_UP):
-			keyboard_state.right_y = press_event ? -0x7fff : 0;
+			stick_keys_held[0] = press_event;
+			UpdateKeyboardSticks();
 			break;
 		case static_cast<int>(ControllerButtonExt::ANALOG_STICK_RIGHT_Y_DOWN):
-			keyboard_state.right_y = press_event ? 0x7fff : 0;
+			stick_keys_held[1] = press_event;
+			UpdateKeyboardSticks();
 			break;
 		case static_cast<int>(ControllerButtonExt::ANALOG_STICK_RIGHT_X_UP):
-			keyboard_state.right_x = press_event ? 0x7fff : 0;
+			stick_keys_held[2] = press_event;
+			UpdateKeyboardSticks();
 			break;
 		case static_cast<int>(ControllerButtonExt::ANALOG_STICK_RIGHT_X_DOWN):
-			keyboard_state.right_x = press_event ? -0x7fff : 0;
+			stick_keys_held[3] = press_event;
+			UpdateKeyboardSticks();
 			break;
 		case static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_UP):
-			keyboard_state.left_y = press_event ? -0x7fff : 0;
+			stick_keys_held[4] = press_event;
+			UpdateKeyboardSticks();
 			break;
 		case static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_DOWN):
-			keyboard_state.left_y = press_event ? 0x7fff : 0;
+			stick_keys_held[5] = press_event;
+			UpdateKeyboardSticks();
 			break;
 		case static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_X_UP):
-			keyboard_state.left_x = press_event ? 0x7fff : 0;
+			stick_keys_held[6] = press_event;
+			UpdateKeyboardSticks();
 			break;
 		case static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_X_DOWN):
-			keyboard_state.left_x = press_event ? -0x7fff : 0;
+			stick_keys_held[7] = press_event;
+			UpdateKeyboardSticks();
 			break;
 		default:
 			if(press_event)
@@ -999,6 +1129,25 @@ void StreamSession::HandleKeyboardEvent(QKeyEvent *event)
 	}
 
 	SendFeedbackState();
+}
+
+void StreamSession::UpdateKeyboardSticks()
+{
+	// 0: droit haut, 1: droit bas, 2: droit à droite, 3: droit à gauche
+	// 4: gauche haut, 5: gauche bas, 6: gauche à droite, 7: gauche à gauche
+	auto axis = [](bool positive, bool negative) -> int16_t {
+		return (int16_t)((positive ? 0x7fff : 0) - (negative ? 0x7fff : 0));
+	};
+	keyboard_state.right_y = axis(stick_keys_held[1], stick_keys_held[0]);
+	keyboard_state.right_x = axis(stick_keys_held[2], stick_keys_held[3]);
+	keyboard_state.left_y = axis(stick_keys_held[5], stick_keys_held[4]);
+	keyboard_state.left_x = axis(stick_keys_held[6], stick_keys_held[7]);
+	// diagonales : on garde la même norme qu'un vrai joystick
+	auto norm = [](int16_t &x, int16_t &y) {
+		if(x && y) { x = (int16_t)(x * 0.7071); y = (int16_t)(y * 0.7071); }
+	};
+	norm(keyboard_state.right_x, keyboard_state.right_y);
+	norm(keyboard_state.left_x, keyboard_state.left_y);
 }
 
 void StreamSession::HandleTouchEvent(QTouchEvent *event, qreal width, qreal height)
@@ -1284,6 +1433,7 @@ void StreamSession::DpadSendFeedbackState()
 	chiaki_controller_state_or(&state, &state, &sdeck_state);
 #endif
 	chiaki_controller_state_or(&state, &state, &keyboard_state);
+	chiaki_controller_state_or(&state, &state, &mouse_stick_state);
 	chiaki_controller_state_or(&state, &state, &touch_state);
 
 	if(input_block)
@@ -1295,6 +1445,9 @@ void StreamSession::DpadSendFeedbackState()
 		{
 			chiaki_controller_state_set_idle(&state);
 			chiaki_controller_state_set_idle(&keyboard_state);
+			chiaki_controller_state_set_idle(&mouse_stick_state);
+			for(bool &held : stick_keys_held)
+				held = false;
 		}
 	}
 	if((dpad_touch_shortcut1 || dpad_touch_shortcut2 || dpad_touch_shortcut3 || dpad_touch_shortcut4) && (!dpad_touch_shortcut1 || (state.buttons & dpad_touch_shortcut1)) && (!dpad_touch_shortcut2 || (state.buttons & dpad_touch_shortcut2)) && (!dpad_touch_shortcut3 || (state.buttons & dpad_touch_shortcut3)) && (!dpad_touch_shortcut4 || (state.buttons & dpad_touch_shortcut4)))
@@ -1340,6 +1493,7 @@ void StreamSession::SendFeedbackState()
 	chiaki_controller_state_or(&state, &state, &sdeck_state);
 #endif
 	chiaki_controller_state_or(&state, &state, &keyboard_state);
+	chiaki_controller_state_or(&state, &state, &mouse_stick_state);
 	chiaki_controller_state_or(&state, &state, &touch_state);
 
 	if(input_block)
@@ -1351,6 +1505,9 @@ void StreamSession::SendFeedbackState()
 		{
 			chiaki_controller_state_set_idle(&state);
 			chiaki_controller_state_set_idle(&keyboard_state);
+			chiaki_controller_state_set_idle(&mouse_stick_state);
+			for(bool &held : stick_keys_held)
+				held = false;
 		}
 	}
 	if((dpad_touch_shortcut1 || dpad_touch_shortcut2 || dpad_touch_shortcut3 || dpad_touch_shortcut4) && (!dpad_touch_shortcut1 || (state.buttons & dpad_touch_shortcut1)) && (!dpad_touch_shortcut2 || (state.buttons & dpad_touch_shortcut2)) && (!dpad_touch_shortcut3 || (state.buttons & dpad_touch_shortcut3)) && (!dpad_touch_shortcut4 || (state.buttons & dpad_touch_shortcut4)))

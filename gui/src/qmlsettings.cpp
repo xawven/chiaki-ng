@@ -809,6 +809,39 @@ void QmlSettings::setMouseTouchEnabled(bool enabled)
     emit mouseTouchEnabledChanged();
 }
 
+bool QmlSettings::mouseStickEnabled() const
+{
+    return settings->GetMouseStickEnabled();
+}
+
+void QmlSettings::setMouseStickEnabled(bool enabled)
+{
+    settings->SetMouseStickEnabled(enabled);
+    emit mouseStickEnabledChanged();
+}
+
+int QmlSettings::mouseStickSensitivity() const
+{
+    return settings->GetMouseStickSensitivity();
+}
+
+void QmlSettings::setMouseStickSensitivity(int value)
+{
+    settings->SetMouseStickSensitivity(value);
+    emit mouseStickSensitivityChanged();
+}
+
+int QmlSettings::mouseStickDeadzone() const
+{
+    return settings->GetMouseStickDeadzone();
+}
+
+void QmlSettings::setMouseStickDeadzone(int value)
+{
+    settings->SetMouseStickDeadzone(value);
+    emit mouseStickDeadzoneChanged();
+}
+
 bool QmlSettings::keyboardEnabled() const
 {
     return settings->GetKeyboardEnabled();
@@ -1679,6 +1712,14 @@ QString QmlSettings::logDirectory() const
 void QmlSettings::clearKeyMapping()
 {
     settings->ClearKeyMapping();
+    emit controllerMappingChanged();
+}
+
+void QmlSettings::applyPcKeyboardPreset()
+{
+    settings->ApplyPcKeyboardPreset();
+    settings->SetKeyboardEnabled(true);
+    emit keyboardEnabledChanged();
     emit controllerMappingChanged();
 }
 
