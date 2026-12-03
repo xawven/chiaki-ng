@@ -2762,13 +2762,29 @@ QPoint QmlMainWindow::mouseCaptureCenter() const
     return QPoint(width() / 2, height() / 2);
 }
 
-void QmlMainWindow::setMouseCapture(bool capture)
+void QmlMainWindow::setMouseCapture(bool capture, bool from_click)
 {
-    if (capture && (!session || !session->MouseStickEnabled() || !has_video || grab_input || !isActive()))
-        capture = false;
+    if (capture) {
+        const char *refus = nullptr;
+        if (!session)
+            refus = "pas de stream";
+        else if (!session->MouseStickEnabled())
+            refus = "option « Souris = joystick droit » désactivée (à cocher AVANT de lancer le stream)";
+        else if (!has_video)
+            refus = "image du jeu pas encore affichée";
+        else if (grab_input)
+            refus = "menu de chiaki ouvert";
+        else if (!from_click && !isActive())
+            refus = "fenêtre pas au premier plan";
+        if (refus) {
+            qCInfo(chiakiGui) << "Visée souris : capture refusée -" << refus;
+            capture = false;
+        }
+    }
     if (capture == mouse_captured)
         return;
     mouse_captured = capture;
+    qCInfo(chiakiGui) << "Visée souris :" << (capture ? "souris capturée" : "souris libérée");
     if (capture) {
         setCursor(Qt::BlankCursor);
         QCursor::setPos(mapToGlobal(mouseCaptureCenter()));
@@ -7777,7 +7793,7 @@ bool QmlMainWindow::event(QEvent *event)
                 && event->type() == QEvent::MouseButtonPress
                 && static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton) {
             // premier clic dans la fenêtre : on capture la souris (comme dans un jeu PC)
-            setMouseCapture(true);
+            setMouseCapture(true, true);
             if (mouse_captured)
                 return true;
         }

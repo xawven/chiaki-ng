@@ -268,7 +268,7 @@ private:
     bool event(QEvent *event) override;
     // Visée à la souris : curseur capturé, mouvements -> joystick droit
     bool mouse_captured = false;
-    void setMouseCapture(bool capture);
+    void setMouseCapture(bool capture, bool from_click = false);
     QPoint mouseCaptureCenter() const;
     QObject *focusObject() const override;
     void updateQueueDepthAverage(int depth);

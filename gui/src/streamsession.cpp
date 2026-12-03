@@ -470,6 +470,8 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 	mouse_stick_enabled = connect_info.mouse_stick_enabled;
 	mouse_stick_sensitivity = connect_info.mouse_stick_sensitivity;
 	mouse_stick_deadzone = connect_info.mouse_stick_deadzone;
+	CHIAKI_LOGI(log.GetChiakiLog(), "Visée souris : %s (sensibilité %d, zone morte %d %%)",
+		mouse_stick_enabled ? "activée" : "désactivée", mouse_stick_sensitivity, mouse_stick_deadzone);
 	host = connect_info.host;
 	QByteArray host_str = connect_info.host.toUtf8();
 
