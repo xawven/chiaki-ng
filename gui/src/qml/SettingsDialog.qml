@@ -2416,7 +2416,7 @@ DialogView {
                             onActiveFocusChanged: if (activeFocus) keysFlick.ensureItemVisible(this)
                             onClicked: Chiaki.settings.applyPcKeyboardPreset()
                             ToolTip.visible: hovered
-                            ToolTip.text: qsTr("ZQSD déplacement, Espace X, C Rond, R Carré, F Triangle, E R1, Maj L3, V R3, A L1, Échap Options, Tab pavé tactile, F1 Share")
+                            ToolTip.text: qsTr("ZQSD déplacement, Espace X, C Rond, R Carré, F Triangle, E R1, Maj L3, V R3, A L1, Échap Options, Tab pavé tactile, F1 Share. B : mode véhicule (Z accélère, S freine)")
                         }
 
                         CheckBox {

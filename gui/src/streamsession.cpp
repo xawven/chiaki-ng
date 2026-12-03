@@ -1091,6 +1091,24 @@ void StreamSession::HandleKeyboardEvent(QKeyEvent *event)
 {
 	if(!keyboard_controller_enabled)
 		return;
+
+	// Touche B : bascule mode à pied / mode véhicule
+	if(event->key() == Qt::Key_B && !key_map.contains(Qt::Key_B))
+	{
+		if(event->type() == QEvent::Type::KeyPress && !event->isAutoRepeat())
+		{
+			vehicle_mode = !vehicle_mode;
+			// on relâche ce qui était appuyé pour ne rien laisser bloqué
+			stick_keys_held[4] = stick_keys_held[5] = false;
+			UpdateKeyboardSticks();
+			keyboard_state.l2_state = 0;
+			keyboard_state.r2_state = 0;
+			SendFeedbackState();
+			CHIAKI_LOGI(log.GetChiakiLog(), "Mode %s", vehicle_mode ? "véhicule" : "à pied");
+		}
+		return;
+	}
+
 	if(key_map.contains(Qt::Key(event->key())) == false)
 		return;
 
@@ -1099,6 +1117,15 @@ void StreamSession::HandleKeyboardEvent(QKeyEvent *event)
 
 	int button = key_map[Qt::Key(event->key())];
 	bool press_event = event->type() == QEvent::Type::KeyPress;
+
+	// Mode véhicule : avancer = accélérer (R2), reculer = freiner / marche arrière (L2)
+	if(vehicle_mode)
+	{
+		if(button == static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_UP))
+			button = CHIAKI_CONTROLLER_ANALOG_BUTTON_R2;
+		else if(button == static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_DOWN))
+			button = CHIAKI_CONTROLLER_ANALOG_BUTTON_L2;
+	}
 
 	switch(button)
 	{

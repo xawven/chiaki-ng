@@ -245,6 +245,7 @@ class StreamSession : public QObject
 		QAtomicInt audio_silenced { 0 };
 		QElapsedTimer mouse_stick_clock;
 		bool stick_keys_held[8];
+		bool vehicle_mode = false;
 		void UpdateMouseStick();
 		void UpdateKeyboardSticks();
 		bool dpad_regular;

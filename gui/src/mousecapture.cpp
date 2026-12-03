@@ -42,9 +42,32 @@ bool ChiakiIsHideHotkeyMessage(void *message)
 	const MSG *msg = static_cast<const MSG *>(message);
 	return msg && msg->message == WM_HOTKEY && msg->wParam == chiaki_hide_hotkey_id;
 }
+
+void *ChiakiFindParentConsoleWindow()
+{
+	// chiaki n'a pas de console à lui : on s'attache un instant à celle du programme
+	// qui l'a lancé (le .bat ou cmd), juste pour récupérer sa fenêtre.
+	if(!AttachConsole(ATTACH_PARENT_PROCESS))
+		return nullptr;
+	HWND console = GetConsoleWindow();
+	FreeConsole();
+	if(!console)
+		return nullptr;
+	// Avec Windows Terminal, la vraie fenêtre visible est la "propriétaire" de la console
+	HWND owner = GetWindow(console, GW_OWNER);
+	return owner ? owner : console;
+}
+
+void ChiakiShowNativeWindow(void *window, bool show)
+{
+	if(window && IsWindow(static_cast<HWND>(window)))
+		ShowWindow(static_cast<HWND>(window), show ? SW_SHOW : SW_HIDE);
+}
 #else
 void ChiakiConfineCursor(QWindow *) {}
 void ChiakiReleaseCursor() {}
 bool ChiakiRegisterHideHotkey(QWindow *) { return false; }
 bool ChiakiIsHideHotkeyMessage(void *) { return false; }
+void *ChiakiFindParentConsoleWindow() { return nullptr; }
+void ChiakiShowNativeWindow(void *, bool) {}
 #endif

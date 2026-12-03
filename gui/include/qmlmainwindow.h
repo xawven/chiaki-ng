@@ -272,6 +272,7 @@ private:
     // Ctrl+Espace : cacher / réafficher chiaki
     bool hide_hotkey_registered = false;
     bool hidden_by_hotkey = false;
+    void *parent_console_window = nullptr;
     Qt::WindowStates state_before_hide;
     void toggleHiddenByHotkey();
     bool nativeEvent(const QByteArray &eventType, void *message, qintptr *result) override;

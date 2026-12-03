@@ -2809,9 +2809,11 @@ void QmlMainWindow::toggleHiddenByHotkey()
         if (session)
             session->SetAudioSilenced(true);
         hide();
+        ChiakiShowNativeWindow(parent_console_window, false);
         qCInfo(chiakiGui) << "Ctrl+Espace : chiaki caché";
     } else {
         hidden_by_hotkey = false;
+        ChiakiShowNativeWindow(parent_console_window, true);
         show();
         setWindowStates(state_before_hide);
         raise();
@@ -7881,6 +7883,7 @@ bool QmlMainWindow::event(QEvent *event)
     case QEvent::Show:
         if (!hide_hotkey_registered) {
             hide_hotkey_registered = true;
+            parent_console_window = ChiakiFindParentConsoleWindow();
             if (ChiakiRegisterHideHotkey(this))
                 qCInfo(chiakiGui) << "Ctrl+Espace actif pour cacher / réafficher chiaki";
             else
