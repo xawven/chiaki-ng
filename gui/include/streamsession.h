@@ -241,6 +241,7 @@ class StreamSession : public QObject
 		double mouse_accum_dx, mouse_accum_dy;
 		double mouse_smooth_vx, mouse_smooth_vy;
 		QTimer *mouse_stick_timer;
+		QTimer *mouse_wheel_release_timer;
 		QElapsedTimer mouse_stick_clock;
 		bool stick_keys_held[8];
 		void UpdateMouseStick();
@@ -391,6 +392,7 @@ class StreamSession : public QObject
 		bool MouseStickActive() const { return mouse_stick_active; }
 		void SetMouseStickActive(bool active);
 		void HandleMouseStickDelta(double dx, double dy);
+		void HandleMouseStickWheel(int delta);
 #if CHIAKI_GUI_ENABLE_SPEEX
 		bool ProcessMicFrame(int16_t *echo_buf);
 #endif

@@ -5890,6 +5890,8 @@ void QmlMainWindow::completeStartupVideoVisibility(quint64 generation)
     if (!grab_input && settings->GetHideCursor())
         setCursor(Qt::BlankCursor);
     emit hasVideoChanged();
+    // comme dans un jeu PC : la souris contrôle la caméra dès que l'image arrive
+    setMouseCapture(true);
     startup_video_visible_refresh_pending.storeRelease(1);
     armQuickNeedSync("completeStartupVideoVisibility");
     quick_need_render.storeRelaxed(1);
@@ -7820,6 +7822,12 @@ bool QmlMainWindow::event(QEvent *event)
             return true;
         }
         QGuiApplication::sendEvent(quick_window, event);
+        break;
+    case QEvent::Wheel:
+        if (session && !grab_input && mouse_captured) {
+            session->HandleMouseStickWheel(static_cast<QWheelEvent*>(event)->angleDelta().y());
+            return true;
+        }
         break;
     case QEvent::FocusOut:
     case QEvent::Hide:

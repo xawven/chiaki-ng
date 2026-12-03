@@ -2416,7 +2416,7 @@ DialogView {
                             onActiveFocusChanged: if (activeFocus) keysFlick.ensureItemVisible(this)
                             onClicked: Chiaki.settings.applyPcKeyboardPreset()
                             ToolTip.visible: hovered
-                            ToolTip.text: qsTr("ZQSD déplacement, Espace X, C Rond, R Carré, E Triangle, Maj L3, V R3, A L1, G R1, Échap Options, Tab pavé tactile")
+                            ToolTip.text: qsTr("ZQSD déplacement, Espace X, C Rond, R Carré, F Triangle, E R1, Maj L3, V R3, A L1, Échap Options, Tab pavé tactile, F1 Share")
                         }
 
                         CheckBox {
@@ -2428,7 +2428,7 @@ DialogView {
                             Material.background: visualFocus ? Material.accent : undefined
                             onActiveFocusChanged: if (activeFocus) keysFlick.ensureItemVisible(this)
                             ToolTip.visible: hovered
-                            ToolTip.text: qsTr("Clic dans la fenêtre pour capturer la souris, F2 pour la libérer. Clic gauche R2, clic droit L2, molette R3, boutons latéraux L1/R1.")
+                            ToolTip.text: qsTr("La souris est capturée dès que le jeu s'affiche (ou au clic). F2 pour la libérer. Clic gauche R2, clic droit L2, molette haut Triangle, clic molette R3, boutons latéraux L1/R1.")
                         }
 
                         ColumnLayout {

@@ -531,6 +531,13 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 	mouse_stick_timer->setTimerType(Qt::PreciseTimer);
 	mouse_stick_timer->setInterval(8);
 	connect(mouse_stick_timer, &QTimer::timeout, this, &StreamSession::UpdateMouseStick);
+	mouse_wheel_release_timer = new QTimer(this);
+	mouse_wheel_release_timer->setSingleShot(true);
+	mouse_wheel_release_timer->setInterval(80);
+	connect(mouse_wheel_release_timer, &QTimer::timeout, this, [this]() {
+		mouse_stick_state.buttons &= ~CHIAKI_CONTROLLER_BUTTON_PYRAMID;
+		SendFeedbackState();
+	});
 	touch_tracker=QMap<int, uint8_t>();
 	mouse_touch_id=-1;
 	dpad_touch_id =-1;
@@ -952,6 +959,7 @@ void StreamSession::SetMouseStickActive(bool active)
 	mouse_accum_dx = mouse_accum_dy = 0.0;
 	mouse_smooth_vx = mouse_smooth_vy = 0.0;
 	chiaki_controller_state_set_idle(&mouse_stick_state);
+	mouse_wheel_release_timer->stop();
 	if(active)
 	{
 		mouse_stick_clock.start();
@@ -968,6 +976,16 @@ void StreamSession::HandleMouseStickDelta(double dx, double dy)
 		return;
 	mouse_accum_dx += dx;
 	mouse_accum_dy += dy;
+}
+
+void StreamSession::HandleMouseStickWheel(int delta)
+{
+	// molette vers le haut : appui court sur Triangle
+	if(!mouse_stick_active || delta <= 0)
+		return;
+	mouse_stick_state.buttons |= CHIAKI_CONTROLLER_BUTTON_PYRAMID;
+	SendFeedbackState();
+	mouse_wheel_release_timer->start();
 }
 
 void StreamSession::UpdateMouseStick()
