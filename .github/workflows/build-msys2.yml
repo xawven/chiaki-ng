@@ -12,7 +12,7 @@ on:
         default: "3be579e6c7f6b421d9ac3ab4860edc437c50b3eb"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-windows_x64-msys2:
@@ -122,6 +122,20 @@ jobs:
           path: ${{ env.RELEASE_PACKAGE_PATH }}
           if-no-files-found: error
           retention-days: 7
+
+      - name: Publier en téléchargement public (derniere-version)
+        if: github.event_name == 'push'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Copy-Item "${{ env.RELEASE_PACKAGE_PATH }}" chiaki-souris.zip
+          Copy-Item chiaki-ng-Win/chiaki.exe chiaki.exe
+          gh release view derniere-version --repo "${{ github.repository }}" 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create derniere-version --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease --title "chiaki souris-joystick (dernière version)" --notes "chiaki.exe seul : à remplacer dans le dossier chiaki-ng-Win. chiaki-souris.zip : version complète."
+          }
+          gh release upload derniere-version chiaki-souris.zip chiaki.exe --repo "${{ github.repository }}" --clobber
 
       - name: Compile .ISS to .EXE Installer
         uses: Minionguyjpro/Inno-Setup-Action@v1.2.9
