@@ -114,12 +114,19 @@ int real_main(int argc, char *argv[])
 		// sont rangés dans <dossier de chiaki>/reglages au lieu du registre Windows.
 		// Rien n'est laissé sur le PC, plus besoin de Lancer-chiaki.bat.
 		const QString exe_dir = QFileInfo(QString::fromWCharArray(wc)).dir().absolutePath();
+		const QString settings_dir = exe_dir + "/reglages";
 		QFile probe(exe_dir + "/.chiaki-test-ecriture");
-		if(probe.open(QIODevice::WriteOnly))
+		const bool writable = probe.open(QIODevice::WriteOnly);
+		if(writable)
 		{
 			probe.close();
 			probe.remove();
-			const QString settings_dir = exe_dir + "/reglages";
+		}
+		// Clé en lecture seule (PC qui interdit d'écrire sur les clés USB) : on lit quand même
+		// les réglages de la clé. Les changements faits sur ce PC ne seront simplement pas gardés.
+		const bool has_portable_settings = QFile::exists(settings_dir + "/Chiaki/Chiaki.ini");
+		if(writable || has_portable_settings)
+		{
 			QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settings_dir);
 			QSettings::setDefaultFormat(QSettings::IniFormat);
 			// Première fois : on reprend les réglages déjà présents dans le registre de ce PC
